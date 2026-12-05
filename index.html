@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b8a5a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg">
+<title>Pronosticador</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mut:#667085;--bd:#e3e6ea;--ac:#0b8a5a;--ac2:#e8f6ef;--bad:#c63b3b;--warn:#b7791f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--card:#181e26;--tx:#eef1f5;--mut:#98a2b3;--bd:#2a323d;--ac:#34d399;--ac2:#12332a;--bad:#f07272;--warn:#f0b955;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1318;--card:#181e26;--tx:#eef1f5;--mut:#98a2b3;--bd:#2a323d;--ac:#34d399;--ac2:#12332a;--bad:#f07272;--warn:#f0b955;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0 auto;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:720px;padding:14px 14px 90px}
+h1{font-size:22px;margin:6px 0 2px}h2{font-size:16px;margin:0 0 8px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:99px;padding:6px 11px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+label{font-size:12px;color:var(--mut);display:block;margin:10px 0 5px}
+input[type=text],input[type=number],textarea{width:100%;padding:9px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+.oq{width:72px;padding:6px}.oi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.oi label{margin:4px 0 0}
+.btn{width:100%;padding:13px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px}
+.btn.s{width:auto;padding:7px 11px;font-size:13px;margin:6px 0 0;background:var(--ac2);color:var(--ac)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs .chip{flex:1;text-align:center;padding:6px 4px;font-size:12px}
+.pick{border-top:1px solid var(--bd);padding:9px 0}
+.bar{height:6px;border-radius:9px;background:var(--bd);overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.tri{display:flex;gap:3px;margin:6px 0;text-align:center;font-size:13px;font-weight:600}.tri div{background:var(--ac);color:#fff;border-radius:8px;padding:5px 0;min-width:44px}.tri .x{background:#8a94a3}.tri .y{background:#3b82c6}.tri small{display:block;font-weight:400;font-size:10px;opacity:.85}.tri i{display:none}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--ac2);color:var(--ac)}
+.tag.alto{background:#fdecec;color:var(--bad)}.tag.medio{background:#fdf3e1;color:var(--warn)}
+.m{color:var(--mut);font-size:13px}.neg{color:var(--bad)}.pos{color:var(--ac)}
+summary{cursor:pointer;font-size:13px;margin-top:8px}
+.warn{font-size:12px;color:var(--mut);border-left:3px solid var(--warn);padding-left:8px;margin-top:14px}
+.hide{display:none}select{width:100%;padding:9px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}.all .row{padding:2px 0;border-bottom:1px solid var(--bd)}
+</style></head><body>
+<h1>⚽ Pronosticador</h1>
+<div class="sub">Modelo estadístico ajustado con el histórico de cada liga y contrastado con las cuotas del mercado. Se actualiza solo. <span id="upd"></span></div>
+<div class="tabs"><button class="chip on" data-t="a">Picks</button><button class="chip" data-t="m">Partidos</button><button class="chip" data-t="b">Boleto <span id="nb"></span></button><button class="chip" data-t="h">Historial</button><button class="chip" data-t="f">Modelo</button></div>
+<section id="t-a"><div class="card"><label style="margin-top:0">Liga</label><select id="lgs"></select><label>Próximos días</label><div class="chips" id="dy"></div><label>Mercados</label><div class="chips" id="mk"></div><label>Nivel</label><div class="chips" id="tr"></div><label>Buscar equipo</label><input type="text" id="q" placeholder="Ej: Barcelona"><label>Orden y filtros</label><div class="chips" id="so"></div></div><div id="out"></div></section>
+<section id="t-m" class="hide"><div id="mt"></div></section>
+<section id="t-b" class="hide"><div id="bol"></div></section>
+<section id="t-h" class="hide"><div id="his"></div></section>
+<section id="t-f" class="hide"><div id="fi"></div></section>
+<div class="warn">Son estimaciones estadísticas, no certezas: el modelo no conoce bajas, alineaciones ni árbitros; las cuotas son las de football-data.co.uk y pueden tener horas o días de retraso. Ninguna apuesta es segura. Juega solo lo que puedas permitirte perder; +18. Ayuda: jugarbien.es / 900 200 225.</div>
+<script>
+const MK=["1X2","Doble oportunidad","Hándicap","Goles totales","Goles por equipo","Ambos marcan","Combinadas","1ª parte","Córners","Tarjetas"],DY=[1,2,4,7];
+const TI={t:{n:"🟢 Tranquilas",r:"cuota ≈ 1.15–1.55 · alta probabilidad",lo:1.15,hi:1.55,minP:0},m:{n:"🟡 Medias",r:"cuota ≈ 1.65–3.00 (zona ideal 1.70–2.50)",lo:1.65,hi:3.00,minP:.30},r:{n:"🔴 Arriesgadas",r:"cuota > 3.00 · baja probabilidad, premio alto",lo:3.00,hi:99,minP:.08}};
+const S={lg:"Todas",dy:2,tier:"all",mk:new Set(MK),slip:[],odds:{},leagues:[],meta:null,err:"",res:{},lim:10,cache:{},q:"",so:"p",onlyReal:false,onlyVal:false,kf:.25};
+let hist=[];try{hist=JSON.parse(localStorage.getItem("pron_h2")||"[]")}catch(e){}
+const $=id=>document.getElementById(id),pc=x=>Math.round(x*100),pad=n=>String(n).padStart(2,"0");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const saveH=()=>{try{localStorage.setItem("pron_h2",JSON.stringify(hist))}catch(e){}};
+const fmtL=l=>(l>0?"+":"")+l;
+
+/* ---------- motor estadístico ---------- */
+function poisArr(m,n){const r=[Math.exp(-m)];for(let k=1;k<=n;k++)r.push(r[k-1]*m/k);return r}
+function tau(i,j,lh,la,rho){return i==0&&j==0?1-lh*la*rho:i==0&&j==1?1+lh*rho:i==1&&j==0?1+la*rho:i==1&&j==1?1-rho:1}
+function matrix(lh,la,rho,N=10,useTau=true){const ph=poisArr(lh,N),pa=poisArr(la,N),P=[];let s=0;
+ for(let i=0;i<=N;i++){P[i]=[];for(let j=0;j<=N;j++){const p=ph[i]*pa[j]*(useTau?tau(i,j,lh,la,rho):1);P[i][j]=p;s+=p}}
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)P[i][j]/=s;return P}
+function nbPmf(m,phi,K=60){if(!(phi>1.02))return poisArr(m,K);const p=1/phi,r=m*p/(1-p),a=[Math.pow(p,r)];for(let k=0;k<K;k++)a.push(a[k]*(k+r)/(k+1)*(1-p));const s=a.reduce((x,y)=>x+y,0);return a.map(x=>x/s)}
+function predOf(code){const p=code.split(":");
+ switch(p[0]){
+ case"R":return p[1]=="1"?(i,j)=>i>j:p[1]=="X"?(i,j)=>i==j:(i,j)=>i<j;
+ case"DC":return p[1]=="1X"?(i,j)=>i>=j:p[1]=="X2"?(i,j)=>i<=j:(i,j)=>i!=j;
+ case"OU":{const L=+p[1];return p[2]=="O"?(i,j)=>i+j>L:(i,j)=>i+j<L}
+ case"TT":{const L=+p[2],h=p[1]=="H";return p[3]=="O"?(i,j)=>(h?i:j)>L:(i,j)=>(h?i:j)<L}
+ case"BTTS":return p[1]=="Y"?(i,j)=>i>0&&j>0:(i,j)=>!(i>0&&j>0);
+ case"WTN":return p[1]=="H"?(i,j)=>i>j&&j==0:(i,j)=>j>i&&i==0}
+ return null}
+/* dist devuelve [ganar, nulo(push), perder] para un código de apuesta, sea con probabilidades (modelo) o con un resultado real */
+function dist(code,X){
+ if(code.startsWith("C:")){const ps=code.slice(2).split("&").map(predOf);if(ps.some(x=>!x))return null;const w=X.m((i,j)=>ps.every(f=>f(i,j)));return w==null?null:[w,0,1-w]}
+ if(code.startsWith("H1~")){const f=predOf(code.slice(3));if(!f)return null;const w=X.m1(f);return w==null?null:[w,0,1-w]}
+ const p=code.split(":");
+ if(p[0]=="DNB"){const w=X.m(p[1]=="1"?(i,j)=>i>j:(i,j)=>i<j),v=X.m((i,j)=>i==j);return w==null?null:[w,v,1-w-v]}
+ if(p[0]=="AH"){const l=+p[1],h=p[2]=="H",ls=Math.abs(l*4)%2==1?[l-.25,l+.25]:[l];let w=0,v=0;
+  for(const x of ls){w+=X.m(h?(i,j)=>i-j+x>1e-9:(i,j)=>j-i-x>1e-9)/ls.length;v+=X.m(h?(i,j)=>Math.abs(i-j+x)<1e-9:(i,j)=>Math.abs(j-i-x)<1e-9)/ls.length}
+  return[w,v,1-w-v]}
+ if(p[0]=="COR"||p[0]=="CARD"){const L=+p[1],o=p[2]=="O",w=X.cnt(p[0]=="COR"?"c":"y",n=>o?n>L:n<L);return w==null?null:[w,0,1-w]}
+ const f=predOf(code);if(!f)return null;const w=X.m(f);return w==null?null:[w,0,1-w]}
+const resX=r=>({m:f=>f(r.hg,r.ag)?1:0,m1:f=>r.hh==null||r.ha==null?null:(f(r.hh,r.ha)?1:0),cnt:(k,f)=>{const a=k=="c"?[r.hc,r.ac]:[r.hy,r.ay];return a[0]==null||a[1]==null?null:(f(a[0]+a[1])?1:0)}});
+const probX=(P,P1,cs)=>({m:f=>{let s=0;for(let i=0;i<P.length;i++)for(let j=0;j<P.length;j++)if(f(i,j))s+=P[i][j];return s},
+ m1:f=>{let s=0;for(let i=0;i<P1.length;i++)for(let j=0;j<P1.length;j++)if(f(i,j))s+=P1[i][j];return s},
+ cnt:(k,f)=>{const pm=cs[k];if(!pm)return null;let s=0;for(let n=0;n<pm.length;n++)if(f(n))s+=pm[n];return s}});
+function devigO(o,keys){const v=[];for(const k of keys){const e=o&&o[k],x=e&&(e.s||e.a);if(!x)return null;v.push(1/x)}const s=v.reduce((a,b)=>a+b,0);return v.map(x=>x/s)}
+function calibrate(lh0,la0,rho,t){const err=(lh,la)=>{const P=matrix(lh,la,rho,9);let p1=0,p2=0,po=0;for(let i=0;i<10;i++)for(let j=0;j<10;j++){const p=P[i][j];if(i>j)p1+=p;else if(i<j)p2+=p;if(i+j>2)po+=p}
+  let e=0.02*((lh/lh0-1)**2+(la/la0-1)**2);if(t.p1!=null)e+=(p1-t.p1)**2;if(t.p2!=null)e+=(p2-t.p2)**2;if(t.po!=null)e+=(po-t.po)**2;return e};
+ let lh=lh0,la=la0,st=.15,best=err(lh,la);
+ for(let it=0;it<60&&st>1e-3;it++){let mv=false;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const a=lh*(1+dx*st),b=la*(1+dy*st);if(a<.05||b<.05)continue;const e=err(a,b);if(e<best-1e-12){best=e;lh=a;la=b;mv=true;break}}if(!mv)st/=2}
+ return[lh,la]}
+function codeList(h,a,ah){const c=[],add=(mk,code,sel)=>c.push({mk,code,sel});
+ add("1X2","R:1","Gana "+h);add("1X2","R:X","Empate");add("1X2","R:2","Gana "+a);
+ add("Doble oportunidad","DC:1X",h+" o empate");add("Doble oportunidad","DC:X2","Empate o "+a);add("Doble oportunidad","DC:12",h+" o "+a+" (sin empate)");
+ add("Doble oportunidad","DNB:1","Empate no apuesta: "+h);add("Doble oportunidad","DNB:2","Empate no apuesta: "+a);
+ for(const L of[0.5,1.5,2.5,3.5,4.5]){add("Goles totales",`OU:${L}:O`,`Más de ${L} goles`);add("Goles totales",`OU:${L}:U`,`Menos de ${L} goles`)}
+ for(const[s,n]of[["H",h],["A",a]])for(const L of[0.5,1.5]){add("Goles por equipo",`TT:${s}:${L}:O`,`${n} marca más de ${L}`);add("Goles por equipo",`TT:${s}:${L}:U`,`${n} marca menos de ${L}`)}
+ add("Ambos marcan","BTTS:Y","Ambos marcan: Sí");add("Ambos marcan","BTTS:N","Ambos marcan: No");add("Ambos marcan","WTN:H",`${h} gana sin encajar`);add("Ambos marcan","WTN:A",`${a} gana sin encajar`);
+ const ls=new Set([-1.5,-1,1,1.5]);if(ah!=null)ls.add(ah);
+ for(const l of ls){add("Hándicap",`AH:${l}:H`,`${h} ${fmtL(l)}`);add("Hándicap",`AH:${l}:A`,`${a} ${fmtL(-l)}`)}
+ add("Combinadas","C:R:1&OU:1.5:O",`${h} gana y +1.5 goles`);add("Combinadas","C:R:2&OU:1.5:O",`${a} gana y +1.5 goles`);add("Combinadas","C:BTTS:Y&OU:2.5:O","Ambos marcan y +2.5 goles");add("Combinadas","C:DC:1X&OU:3.5:U",`${h} o empate y -3.5 goles`);add("Combinadas","C:DC:X2&OU:3.5:U",`Empate o ${a} y -3.5 goles`);
+ add("1ª parte","H1~OU:0.5:O","+0.5 goles en la 1ª parte");add("1ª parte","H1~OU:1.5:O","+1.5 goles en la 1ª parte");add("1ª parte","H1~R:1","Al descanso gana "+h);add("1ª parte","H1~R:X","Al descanso empate");add("1ª parte","H1~R:2","Al descanso gana "+a);
+ for(const L of[8.5,9.5,10.5,11.5]){add("Córners",`COR:${L}:O`,`Más de ${L} córners`);add("Córners",`COR:${L}:U`,`Menos de ${L} córners`)}
+ for(const L of[2.5,3.5,4.5,5.5]){add("Tarjetas",`CARD:${L}:O`,`Más de ${L} amarillas`);add("Tarjetas",`CARD:${L}:U`,`Menos de ${L} amarillas`)}
+ return c}
+function realOf(code,o){const k={"R:1":"1","R:X":"X","R:2":"2","OU:2.5:O":"O","OU:2.5:U":"U"}[code];let e=k?o[k]:null;
+ if(!e&&o.ah){const m=code.match(/^AH:(-?[\d.]+):([HA])$/);if(m&&+m[1]==o.ah.l)e=o.ah[m[2]]}
+ return e?{b:e.b||e.a||e.s,c:e.c||null}:null}
+const tierOf=o=>o<=TI.t.hi?"t":o<=TI.m.hi?"m":"r",inBand=(t,o)=>o>=TI[t].lo&&(t=="r"?o>TI.m.hi:true);
+function baseOf(lg,f){const key=lg.name+"|"+f.home+"|"+f.away+"|"+f.date;if(S.cache[key])return S.cache[key];
+ const P=lg.P,H=lg.T[f.home],A=lg.T[f.away];if(!H||!A)return null;
+ const rho=P.rho||0,o=f.odds||{};let lh=P.mu*P.hfa*H.a*A.d,la=P.mu*A.a*H.d;
+ const M0=matrix(lh,la,rho);let m3=[0,0,0],mo=0;for(let i=0;i<11;i++)for(let j=0;j<11;j++){m3[i>j?0:i==j?1:2]+=M0[i][j];if(i+j>2)mo+=M0[i][j]}
+ const k3=devigO(o,["1","X","2"]),k2=devigO(o,["O","U"]);let mkt=null;
+ if(k3||k2){const w1=P.w1??.6,w2=P.w2??.6,t={p1:null,p2:null,po:null};if(k3){t.p1=(1-w1)*m3[0]+w1*k3[0];t.p2=(1-w1)*m3[2]+w1*k3[2]}if(k2)t.po=(1-w2)*mo+w2*k2[0];
+  [lh,la]=calibrate(lh,la,rho,t);mkt={k3,k2,m3,mo}}
+ const Pm=matrix(lh,la,rho),r1=P.r1||.44,P1=matrix(lh*r1,la*r1,0,10,false),cs={};
+ if(P.c&&H.ca!=null&&A.ca!=null)cs.c=nbPmf(P.c.mu*P.c.hfa*H.ca*A.cd+P.c.mu*A.ca*H.cd,P.c.phi);
+ if(P.y&&H.ya!=null&&A.ya!=null)cs.y=nbPmf(P.y.mu*P.y.hfa*H.ya*A.yd+P.y.mu*A.ya*H.yd,P.y.phi);
+ const X=probX(Pm,P1,cs),n=Math.min(H.r[0],A.r[0]),ahl=o.ah?o.ah.l:null,cands=[];
+ for(const c of codeList(f.home,f.away,ahl)){const d=dist(c.code,X);if(!d||d[0]<.02||d[0]>.97)continue;const[w,v,l]=d;
+  const real=realOf(c.code,o);let mkp=null,modp=null;
+  if(mkt){const q={"R:1":[mkt.k3&&mkt.k3[0],mkt.m3[0]],"R:X":[mkt.k3&&mkt.k3[1],mkt.m3[1]],"R:2":[mkt.k3&&mkt.k3[2],mkt.m3[2]],"OU:2.5:O":[mkt.k2&&mkt.k2[0],mkt.mo],"OU:2.5:U":[mkt.k2&&mkt.k2[1],1-mkt.mo]}[c.code];if(q&&q[0]!=null){mkp=q[0];modp=q[1]}}
+  cands.push({...c,w,v,l,fair:1+l/w,real,mkp,modp})}
+ const b={lh,la,cs,n,conf:n>=10?3:n>=5?2:1,mkt,cands,Pm,P1,key,M0,cm:cs.c?P.c.mu*P.c.hfa*H.ca*A.cd+P.c.mu*A.ca*H.cd:null,cy:cs.y?P.y.mu*P.y.hfa*H.ya*A.yd+P.y.mu*A.ya*H.yd:null};
+ S.cache[key]=b;return b}
+function restOf(t,f){if(!t.lm)return"";const d=Math.round((new Date(f.date)-new Date(t.lm))/864e5);return` · descanso ${d} d${d<=3?" ⚠":""}`}
+function whyOf(lg,f,b){const rec=r=>r&&r[0]?` (${r[1]}G ${r[2]}E ${r[3]}P, ${r[4]}-${r[5]})`:"";
+ const s=(n,side)=>{const t=lg.T[n],r=t.r,pj=r[0]||1;return`${esc(n)}: ${((3*r[1]+r[2])/pj).toFixed(2)} pts/partido, ${(r[4]/pj).toFixed(1)} GF y ${(r[5]/pj).toFixed(1)} GC${t.f?", forma "+esc(t.f):""}, ataque ${t.a.toFixed(2)} · defensa ${t.d.toFixed(2)}${side=="h"?" · en casa"+rec(t.ho):" · fuera"+rec(t.aw)}${restOf(t,f)}`};
+ const h2=(f.h2h||[]).map(x=>`${esc(x.h)} ${esc(x.s)} ${esc(x.a)} (${esc(x.d)})`).join("; ");
+ return`${s(f.home,"h")}<br>${s(f.away,"a")}${h2?"<br>Últimos duelos: "+h2:""}<br>Goles esperados ${b.lh.toFixed(2)}-${b.la.toFixed(2)}${b.cm?` · córners ~${b.cm.toFixed(1)}`:""}${b.cy?` · amarillas ~${b.cy.toFixed(1)}`:""}`}
+const lgOK=l=>S.lg=="Todas"||(S.lg=="@top"&&l.top)||(S.lg=="@low"&&!l.top)||S.lg==l.name;
+function analyze(){const now=window.__today?new Date(window.__today):new Date(),t0=window.__today?new Date(now.getFullYear(),now.getMonth(),now.getDate()):new Date(now.getTime()-3*36e5),t1=new Date(new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime()+(S.dy+.99)*864e5),out=[];
+ for(const lg of S.leagues){if(!lgOK(lg))continue;
+  for(const f of lg.F){const d=new Date(f.date);if(d<t0||d>t1)continue;if(S.q&&!(f.home+" "+f.away).toLowerCase().includes(S.q.toLowerCase()))continue;const b=baseOf(lg,f);if(!b)continue;const id0=lg.name+"|"+f.home+"|"+f.away;
+   const picks=b.cands.map(c=>{const id=id0+"|"+c.code,man=+S.odds[id]>1?+S.odds[id]:null,auto=c.real?c.real.b:null,o=man||auto,eo=o||c.fair;
+    return{...c,id,odds:o,auto:!!auto&&!man,c365:c.real&&!man?c.real.c:null,eo,prob:c.w,edge:o?c.w*(o-1)-c.l:null,tier:tierOf(eo)}}).filter(k=>S.mk.has(k.mk)&&inBand(k.tier,k.eo)&&k.prob>=TI[k.tier].minP&&(!S.onlyReal||k.odds)&&(!S.onlyVal||(k.edge!=null&&k.edge>.03)));
+   out.push({lg:lg.name,f,key:id0,b,picks,why:whyOf(lg,f,b),name:f.home+" - "+f.away})}}
+ return out.sort((a,b)=>a.f.date<b.f.date?-1:1)}
+function tiers(ms){const r={t:[],m:[],r:[]};
+ for(const m of ms)for(const t of["t","m","r"]){const L=m.picks.filter(k=>k.tier==t).sort((a,b)=>b.prob-a.prob),s=[];for(const k of L){if(s.length<2&&!s.some(x=>x.mk==k.mk))s.push(k)}for(const k of s)r[t].push({...k,m})}
+ const cmp=S.so=="v"?(a,b)=>(b.edge??-9)-(a.edge??-9)||b.prob-a.prob:S.so=="c"?(a,b)=>b.eo-a.eo:(a,b)=>b.prob-a.prob;for(const t in r)r[t].sort(cmp);
+ r.v=ms.flatMap(m=>m.picks.filter(k=>k.edge!=null&&k.edge>.03).map(k=>({...k,m}))).sort((a,b)=>b.edge-a.edge);return r}
+
+/* ---------- interfaz ---------- */
+function chips(id,list,on,click,suf){$(id).innerHTML=list.map(x=>`<button class="chip ${on(x)?"on":""}" data-v="${esc(x)}">${esc(x)}${suf||""}</button>`).join("");$(id).querySelectorAll(".chip").forEach(b=>b.onclick=()=>{click(b.dataset.v);S.lim=10;draw()})}
+function ago(iso){const m=Math.round((Date.now()-new Date(iso))/6e4);return m<2?"ahora":m<90?"hace "+m+" min":m<2880?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"}
+function draw(){{const g={};for(const l of S.leagues)(g[l.cn||"Otros"]=g[l.cn||"Otros"]||[]).push(l.name);
+ $("lgs").innerHTML=`<option value="Todas">Todas las ligas (${S.leagues.length})</option><option value="@top">Solo primeras divisiones</option><option value="@low">Solo segundas divisiones y ligas menores</option>`+Object.entries(g).map(([c,ns])=>`<optgroup label="${esc(c)}">`+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")+"</optgroup>").join("");$("lgs").value=S.lg;$("lgs").onchange=()=>{S.lg=$("lgs").value;S.lim=10;draw()}}
+ chips("dy",DY,x=>S.dy==x,v=>S.dy=+v,"d");chips("mk",MK,x=>S.mk.has(x),v=>{S.mk.has(v)?S.mk.delete(v):S.mk.add(v)});
+ $("tr").innerHTML=[["all","Todas"],["t",TI.t.n],["m",TI.m.n],["r",TI.r.n]].map(([k,n])=>`<button class="chip ${S.tier==k?"on":""}" data-v="${k}">${n}</button>`).join("");$("tr").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.tier=b.dataset.v;draw()});
+ $("so").innerHTML=[["p","Ordenar: probabilidad"],["v","Ordenar: valor"],["c","Ordenar: cuota"]].map(([k,n])=>`<button class="chip ${S.so==k?"on":""}" data-so="${k}">${n}</button>`).join("")+`<button class="chip ${S.onlyReal?"on":""}" data-f="onlyReal">Solo cuota real</button><button class="chip ${S.onlyVal?"on":""}" data-f="onlyVal">Solo con valor</button>`;
+ $("so").querySelectorAll("[data-so]").forEach(b=>b.onclick=()=>{S.so=b.dataset.so;draw()});$("so").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S[b.dataset.f]=!S[b.dataset.f];S.lim=10;draw()});
+ $("nb").textContent=S.slip.length?"("+S.slip.length+")":"";const mt=S.meta;$("upd").textContent=mt?"Datos: "+ago(mt.updated)+(mt.errors&&mt.errors.length?" · ⚠ "+mt.errors.length+" aviso(s)":"")+(Date.now()-new Date(mt.updated)>14*36e5?" · ⚠ datos con más de 14 h (¿falló la actualización?)":""):"Cargando datos…";render()}
+const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
+function verdict(k){if(!k.odds)return`➖ <b>Sin cuota real</b> en mis datos: tendría valor si tu casa paga ≥ <b>${(1+k.l/k.w+((1+k.l/k.w)-1)*.05).toFixed(2)}</b>`;
+ const src=k.auto?`mejor cuota ${k.odds.toFixed(2)}${k.c365?` (Bet365 ${k.c365.toFixed(2)})`:""}`:`tu cuota ${k.odds.toFixed(2)}`;
+ return k.edge>=.05?`✅ <b class="pos">Merece la pena</b>: ${src} · valor +${pc(k.edge)}%`:k.edge>0?`🟨 <b>Valor marginal</b>: ${src} · +${pc(k.edge)}%`:`❌ <b class="neg">No compensa</b>: ${src} · ${pc(k.edge)}%`}
+function pickHtml(k,t){const m=k.m;return`<div class="pick"><div class="row"><b>${esc(k.sel)}</b><span class="tag ${t=="r"?"alto":t=="m"?"medio":""}">${pc(k.prob)}%${k.edge>.05?" 💎":""}</span></div>
+ <div class="m">${esc(m.name)} · ${esc(m.lg)} · ${esc(new Date(m.f.date).toLocaleString("es-ES",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))} · ${esc(k.mk)}</div>
+ <div class="bar"><i style="width:${pc(k.prob)}%"></i></div><div class="m">${verdict(k)}</div>
+ <div class="m">Cuota justa <b>${k.fair.toFixed(2)}</b>${k.mkp!=null?` · modelo ${pc(k.modp)}% · mercado ${pc(k.mkp)}%`:""} · confianza ${stars(m.b.conf)}</div>
+ <details><summary>Análisis</summary><div class="m">${m.why}${m.b.conf<3?"<br>⚠ pocos partidos esta temporada: más incertidumbre":""}</div></details>
+ <div class="row" style="margin-top:6px"><label style="margin:0">Tu cuota <input class="oq" type="number" step="0.01" min="1" inputmode="decimal" value="${k.odds&&!k.auto?k.odds:""}" placeholder="${k.auto?k.odds.toFixed(2):""}" data-odd="${esc(k.id)}"></label><button class="btn s" data-add="${esc(k.id)}">+ Boleto</button></div></div>`}
+function render(){const ms=analyze(),R=tiers(ms),out=$("out");S.view=ms;S.R=R;let h="";
+ if(!ms.length){out.innerHTML=`<div class="card">${S.err?esc(S.err):`No hay partidos en los próximos ${S.dy} día(s) para este filtro. Amplía los días (el calendario con cuotas se publica unos días antes).`}</div>`;return}
+ const nO=ms.filter(m=>m.b.mkt).length;h+=`<div class="card m">${ms.length} partidos · ${nO} con cuotas reales de casas. Probabilidad = modelo ajustado a la liga + consenso del mercado, con el peso que mejor funcionó en la validación de cada liga.</div>`;
+ if(R.v.length)h+=`<div class="card"><h2>💎 Más rentables ahora</h2><div class="m">Solo picks con cuota real y valor esperado positivo.</div>${R.v.slice(0,6).map(k=>pickHtml(k,k.tier)).join("")}</div>`;
+ else if(nO)h+=`<div class="card m">💎 Ahora mismo ningún pick con cuota real supera el 3 % de valor: el mercado está bien ajustado. No apostar también es una decisión rentable.</div>`;
+ for(const t of["t","m","r"]){if(S.tier!="all"&&S.tier!=t)continue;const L=R[t].slice(0,S.lim);h+=`<div class="card"><div class="row"><h2>${TI[t].n}</h2><button class="btn s" data-auto="${t}">🎟 Boleto automático</button></div><div class="m">${TI[t].r} · ${R[t].length} picks</div>${L.length?L.map(k=>pickHtml(k,t)).join(""):'<div class="m" style="padding:8px 0">Sin picks en este nivel con los filtros actuales.</div>'}${R[t].length>S.lim?`<button class="btn s" data-more="1">Ver más</button>`:""}</div>`}
+ out.innerHTML=h;out.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addPick(b.dataset.add));out.querySelectorAll("[data-auto]").forEach(b=>b.onclick=()=>auto(b.dataset.auto));
+ out.querySelectorAll("[data-odd]").forEach(i=>i.onchange=()=>{S.odds[i.dataset.odd]=i.value;render()});out.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{S.lim+=10;render()})}
+function allTable(m){const g={};for(const c of m.b.cands)(g[c.mk]=g[c.mk]||[]).push(c);
+ return Object.entries(g).map(([mk,L])=>`<div class="m" style="margin-top:8px"><b>${esc(mk)}</b></div>`+L.map(c=>{const id=m.key+"|"+c.code,man=+S.odds[id]>1?+S.odds[id]:null,o=man||(c.real&&c.real.b)||null,e=o?c.w*(o-1)-c.l:null;return`<div class="row m"><span>${esc(c.sel)}</span><span>${pc(c.w)}% · justa ${c.fair.toFixed(2)}${o?` · @${o.toFixed(2)} <b class="${e>=.05?"pos":e>0?"":"neg"}">${e>0?"+":""}${pc(e)}%</b>`:""}</span></div>`}).join("")).join("")}
+function matchesView(){const ms=S.view||analyze(),seen=new Set();
+ $("mt").innerHTML=ms.map((m,i)=>{const P=S.leagues.find(l=>l.name==m.lg).P,bt=P.bt,lh=seen.has(m.lg)?"":(seen.add(m.lg),`<div class="card m"><b>${esc(m.lg)}</b> · validación fuera de muestra (${bt&&bt.n||0} partidos): error modelo ${bt&&bt.m||"–"}, mercado ${bt&&bt.k||"–"}, mezcla ${bt&&bt.b||"–"} (menor = mejor) · peso del mercado ${pc(P.w1)}%</div>`);
+  let p=[0,0,0];for(let a=0;a<11;a++)for(let c=0;c<11;c++)p[a>c?0:a==c?1:2]+=m.b.Pm[a][c];let top=[];for(let a=0;a<6;a++)for(let c=0;c<6;c++)top.push([a+"-"+c,m.b.Pm[a][c]]);top.sort((x,y)=>y[1]-x[1]);
+  return lh+`<div class="card"><div class="row"><h2>${esc(m.f.home)} vs ${esc(m.f.away)}</h2><span class="m">${esc(new Date(m.f.date).toLocaleString("es-ES",{weekday:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}))}</span></div><div class="m">${esc(m.lg)}</div>
+  <div class="tri"><div style="flex:${p[0]}">${pc(p[0])}%<small>1</small></div><div style="flex:${p[1]}" class="x">${pc(p[1])}%<small>X</small></div><div style="flex:${p[2]}" class="y">${pc(p[2])}%<small>2</small></div></div>
+  <div class="m">Marcadores más probables: ${top.slice(0,3).map(x=>x[0]+" ("+pc(x[1])+"%)").join(", ")} · confianza ${stars(m.b.conf)}<br>${m.why}</div><details data-mi="${i}"><summary>Todos los mercados (${m.b.cands.length})</summary><div class="all"></div></details></div>`}).join("")||'<div class="card m">Sin partidos en la ventana.</div>';
+ $("mt").querySelectorAll("details[data-mi]").forEach(d=>d.ontoggle=()=>{if(d.open)d.querySelector(".all").innerHTML=allTable(ms[+d.dataset.mi])})}
+function mkSlipItem(k){return{m:k.m.name,sel:k.sel,code:k.code,prob:k.w,v:k.v,l:k.l,odds:k.odds||null,fair:k.fair,ref:{lg:k.m.lg,home:k.m.f.home,away:k.m.f.away,date:k.m.f.date}}}
+function addPick(id){for(const t of["v","t","m","r"]){const k=S.R[t].find(x=>x.id==id);if(k){if(!S.slip.some(s=>s.m==k.m.name&&s.code==k.code))S.slip.push(mkSlipItem(k));break}}draw()}
+function auto(t){const n=t=="t"?3:2,seen=new Set(),L=[];for(const k of S.R[t]){if(k.prob<(t=="t"?.75:t=="m"?.4:.15)||seen.has(k.m.key))continue;seen.add(k.m.key);L.push(k);if(L.length==n)break}if(!L.length)return;S.slip=L.map(mkSlipItem);draw();tab("b")}
+function slipStats(){const L=S.slip,real=L.every(s=>s.odds>1),O=L.reduce((a,s)=>a*(s.odds>1?s.odds:s.fair),1),E=L.reduce((a,s)=>a*(s.prob*(s.odds>1?s.odds:s.fair)+s.v),1),P=L.reduce((a,s)=>a*s.prob,1),ev=E-1,k=real&&ev>0?ev/(O-1)*S.kf:0;return{P,O,real,ev,k}}
+function slip(){const b=$("bol");if(!S.slip.length){b.innerHTML='<div class="card m">Añade picks desde «Picks» o usa «Boleto automático».</div>';return}const q=slipStats(),dup=new Set(S.slip.map(s=>s.m)).size<S.slip.length;
+ b.innerHTML=`<div class="card"><h2>Boleto (${S.slip.length})</h2>${S.slip.map((s,i)=>`<div class="pick row"><div><b>${esc(s.sel)}</b><div class="m">${esc(s.m)} · ${pc(s.prob)}%</div></div><span><input class="oq" type="number" step="0.01" min="1" placeholder="${s.fair.toFixed(2)}" value="${s.odds||""}" data-so="${i}"> <button class="btn s" data-rm="${i}">✕</button></span></div>`).join("")}
+ <div class="pick">Probabilidad combinada: <b>${(q.P*100).toFixed(1)}%</b><br>Cuota ${q.real?"combinada":"justa combinada"}: <b>${q.O.toFixed(2)}</b><br>${q.real?`Valor esperado: <b class="${q.ev>0?"pos":"neg"}">${pc(q.ev)}%</b>`:'<span class="m">Escribe la cuota real de cada pick para ver el valor esperado.</span>'}
+ ${dup?'<div class="m">⚠ Hay picks del mismo partido: están correlacionados y la probabilidad combinada real es distinta.</div>':""}${S.slip.length>3?'<div class="m">⚠ Las combinadas largas reducen mucho la probabilidad real.</div>':""}</div>
+ <label>Tu banca (€) · fracción de Kelly</label><div class="chips">${[[.125,"⅛ prudente"],[.25,"¼"],[.5,"½ agresivo"]].map(([v,n])=>`<button class="chip ${S.kf==v?"on":""}" data-kf="${v}">${n}</button>`).join("")}</div><input type="number" id="bk" value="${S.bk||100}" style="margin-top:6px"><div class="pick" id="st"></div><button class="btn" id="sv">Guardar en historial</button></div>`;
+ b.querySelectorAll("[data-so]").forEach(i=>i.onchange=()=>{S.slip[+i.dataset.so].odds=+i.value||null;slip()});b.querySelectorAll("[data-rm]").forEach(x=>x.onclick=()=>{S.slip.splice(+x.dataset.rm,1);slip();draw()});$("bk").onchange=()=>{S.bk=$("bk").value;slip()};b.querySelectorAll("[data-kf]").forEach(x=>x.onclick=()=>{S.kf=+x.dataset.kf;slip()});$("sv").onclick=saveSlip;
+ const bk=+$("bk").value||0,rec=Math.min(bk*q.k,bk*.05);S.stake=rec;$("st").innerHTML=!q.real?"Apuesta sugerida: escribe las cuotas reales.":q.k>0?`Apuesta sugerida (Kelly ${S.kf==.125?"⅛":S.kf==.5?"½":"¼"}, máx. 5% de la banca): <b>${rec.toFixed(2)} €</b>`:'<span class="neg">Sin valor esperado positivo: no se recomienda apostar.</span>'}
+function saveSlip(){const q=slipStats();hist.unshift({d:new Date().toLocaleDateString("es-ES"),picks:S.slip.map(s=>({...s,real:s.odds>1,odds:s.odds>1?s.odds:s.fair})),odds:q.O,stake:+(S.stake||0).toFixed(2),r:null,ret:null});saveH();S.slip=[];settle();draw();slip()}
+function clvOf(code,odds,c){if(!c)return null;const g={"R:1":[["1","X","2"],0],"R:X":[["1","X","2"],1],"R:2":[["1","X","2"],2],"OU:2.5:O":[["O","U"],0],"OU:2.5:U":[["O","U"],1]}[code];if(!g)return null;const im=g[0].map(k=>c[k]>1?1/c[k]:null);if(im.some(x=>x==null))return null;return odds*(im[g[1]]/im.reduce((a,b)=>a+b,0))-1}
+function settle(){let ch=false;for(const h of hist){if(h.r&&h.auto!==true&&h.ret==null)continue;let ret=1,done=true;
+ for(const p of h.picks){if(!p.ref){done=false;continue}const L=S.res[p.ref.lg+"|"+p.ref.home+"|"+p.ref.away]||[],r=L.find(x=>Math.abs(new Date(x.date)-new Date(p.ref.date))<3*864e5);if(!r){done=false;continue}
+  const d=dist(p.code,resX(r));if(!d){done=false;continue}p.g=d;ret*=d[0]*p.odds+d[1];p.clv=p.real?clvOf(p.code,p.odds,r.c):null}
+ if(done&&h.ret==null){h.ret=ret;h.r=ret>1+1e-9?"w":ret<1-1e-9?"l":"v";h.auto=true;ch=true}}if(ch)saveH()}
+function histView(){settle();const clvs=hist.flatMap(h=>h.picks.map(p=>p.clv).filter(x=>x!=null)),clvm=clvs.length?clvs.reduce((a,b)=>a+b,0)/clvs.length:0;const done=hist.filter(h=>h.r),g=done.reduce((a,h)=>a+h.stake*((h.ret!=null?h.ret:h.r=="w"?h.odds:h.r=="l"?0:1)-1),0),st=done.reduce((a,h)=>a+h.stake,0),w=done.filter(h=>h.r=="w").length;
+ $("his").innerHTML=`<div class="card"><h2>Rendimiento</h2>${done.length?`Acierto: <b>${pc(w/done.length)}%</b> (${w}/${done.length}) · Beneficio: <b class="${g>=0?"pos":"neg"}">${g.toFixed(2)} €</b> · ROI: <b>${st?(g/st*100).toFixed(1):0}%</b>${clvs.length?` · CLV medio: <b class="${clvm>0?"pos":"neg"}">${clvm>0?"+":""}${(clvm*100).toFixed(1)}%</b>`:""}`:'<span class="m">Los boletos guardados se corrigen solos cuando llegan los resultados. También puedes marcarlos a mano.</span>'}</div>`+
+ hist.map((h,i)=>`<div class="card"><div class="row"><b>${esc(h.d)} · @${h.odds.toFixed(2)} · ${h.stake}€</b><span class="tag ${h.r=="l"?"alto":""}">${h.r=="w"?"Ganado":h.r=="l"?"Perdido":h.r=="v"?"Nulo":"Pendiente"}${h.auto?" (auto)":""}</span></div>${h.picks.map(p=>`<div class="m">${p.g?(p.g[0]>.999?"✓":p.g[2]>.999?"✗":"≈"):"⏳"} ${esc(p.sel)} — ${esc(p.m)}${p.clv!=null?` · CLV ${p.clv>0?"+":""}${(p.clv*100).toFixed(1)}%`:""}</div>`).join("")}<div class="row" style="margin-top:8px"><button class="btn s" data-mk="${i}:w">✓ Ganado</button><button class="btn s" data-mk="${i}:l">✗ Perdido</button><button class="btn s" data-dl="${i}">Borrar</button></div></div>`).join("")+`<div class="card"><h2>Copia de seguridad</h2><div class="m">Tu historial vive solo en este navegador. Expórtalo de vez en cuando.</div><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn s" id="ej">Exportar JSON</button><button class="btn s" id="ec">Exportar CSV</button><label class="btn s" style="margin:6px 0 0">Importar JSON<input type="file" id="ij" accept="application/json" style="display:none"></label></div><div class="m" id="im"></div></div>`;
+ const dl=(n,txt,t)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:t}));a.download=n;a.click()};
+ $("ej").onclick=()=>dl("historial.json",exportJSON(),"application/json");$("ec").onclick=()=>dl("historial.csv",exportCSV(),"text/csv");
+ $("ij").onchange=async e=>{try{const n=importHist(await e.target.files[0].text());$("im").textContent=n+" boletos importados";histView()}catch(x){$("im").textContent="Archivo no válido: "+x.message}};
+ $("his").querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{const[i,r]=b.dataset.mk.split(":");hist[+i].r=r;hist[+i].ret=null;hist[+i].auto=false;saveH();histView()});$("his").querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>{hist.splice(+b.dataset.dl,1);saveH();histView()})}
+function exportJSON(){return JSON.stringify(hist)}
+function exportCSV(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';return["fecha;picks;cuota;stake;resultado;retorno;beneficio"].concat(hist.map(h=>{const ret=h.ret!=null?h.ret:h.r=="w"?h.odds:h.r=="l"?0:h.r=="v"?1:"";return[h.d,q(h.picks.map(p=>p.sel+" ("+p.m+")").join(" + ")),h.odds.toFixed(2),h.stake,h.r||"pendiente",ret===""?"":(+ret).toFixed(3),ret===""?"":(h.stake*(ret-1)).toFixed(2)].join(";")})).join("\n")}
+function importHist(txt){const a=JSON.parse(txt);if(!Array.isArray(a))throw new Error("no es una lista");let n=0;const sig=h=>h.d+"|"+h.picks.map(p=>p.code+p.m).join(",");const have=new Set(hist.map(sig));
+ for(const h of a){if(!h||!Array.isArray(h.picks)||typeof h.odds!="number"||typeof h.stake!="number")throw new Error("formato incorrecto");if(have.has(sig(h)))continue;hist.push(h);have.add(sig(h));n++}saveH();return n}
+function trackView(){const T=S.meta&&S.meta.track||{n:0,g:0},b=(x,d=3)=>x==null?"–":x.toFixed(d);let h=`<div class="card"><h2>📈 Seguimiento real del modelo</h2><div class="m">La app apunta cada predicción <b>antes</b> del partido y la corrige cuando llega el resultado. Es la prueba honesta de si funciona: sin mirar el futuro.</div>`;
+ if(!T.g)h+=`<div class="pick">Aún no hay partidos corregidos (${T.n||0} predicciones registradas). Se irá llenando sola.</div>`;
+ else{h+=`<div class="pick">Partidos corregidos: <b>${T.g}</b> de ${T.n}${T.g<100?" · <span class=\"neg\">muestra pequeña: no saques conclusiones todavía</span>":""}<br>Error (log-loss, menor = mejor): modelo <b>${b(T.mb??T.m)}</b>${T.k!=null?` · mercado <b>${b(T.k)}</b>`:""}${T.b!=null?` · mezcla usada <b>${b(T.b)}</b>`:""}<br>${T.k!=null&&T.mk!=null?(T.mk<T.k?"✅ El modelo solo ya supera al mercado.":"El mercado, por sí solo, predice mejor que el modelo solo: por eso la app los mezcla."):""}</div>`;
+  h+=`<div class="pick">Apuestas de valor simuladas (1 u. a la mejor cuota, valor > 5 % en 1X2 y +/-2.5): <b>${T.nb||0}</b> · ROI <b class="${(T.roi||0)>0?"pos":"neg"}">${T.roi==null?"–":(T.roi*100).toFixed(1)+"%"}</b><div class="m">Con menos de 200 apuestas el ROI es ruido. Un ROI negativo en este sistema es lo normal: significa que hay que ser más selectivo.</div></div>`;
+  if(T.bins){h+=`<div class="pick"><b>Calibración</b> (cuando dice X %, ¿ocurre X %?)<div class="m">`+T.bins.map((x,i)=>x[0]>=5?`${i*10}-${i*10+10}%: predicho ${pc(x[1])}% · real ${pc(x[2])}% (${x[0]})`:"").filter(Boolean).join("<br>")+`</div></div>`}}
+ h+=`</div><div class="card"><h2>🧪 Validación histórica por liga</h2><div class="m">Se ajusta el modelo solo con partidos anteriores a cada partido de prueba. «Peso mercado» = cuánto se fía la app de las cuotas en esa liga.</div>`+S.leagues.map(l=>{const t=l.P.bt||{};return`<div class="pick row m"><span><b>${esc(l.name)}</b> · ${t.n||0} partidos</span><span>modelo ${b(t.m)} · mercado ${b(t.k)} · mezcla ${b(t.b)} · peso ${pc(l.P.w1)}%${t.nb?` · ROI sim. ${(t.roi*100).toFixed(0)}% (${t.nb})`:""}</span></div>`}).join("")+`</div>`;
+ $("fi").innerHTML=h}
+function tab(t){document.querySelectorAll(".tabs .chip").forEach(x=>x.classList.toggle("on",x.dataset.t==t));["a","m","b","h","f"].forEach(k=>$("t-"+k).classList.toggle("hide",k!=t));if(t=="f")trackView();if(t=="b")slip();if(t=="h")histView();if(t=="m")matchesView()}
+document.querySelectorAll(".tabs .chip").forEach(b=>b.onclick=()=>tab(b.dataset.t));$("q").oninput=()=>{S.q=$("q").value.trim();S.lim=10;render()};
+async function load(){try{const r=await fetch((window.__dataUrl||"data/data.json")+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const d=await r.json();
+ if(S.meta&&S.meta.updated==d.updated)return;S.meta=d;S.err="";S.cache={};
+ S.leagues=d.leagues.map(l=>({name:l.name,code:l.code,cn:l.cn,top:!!l.t,P:l.p,T:l.teams,F:l.fixtures,R:l.results||[]}));S.res={};
+ for(const l of S.leagues)for(const r of l.R)(S.res[l.name+"|"+r.home+"|"+r.away]=S.res[l.name+"|"+r.home+"|"+r.away]||[]).push(r);
+ if(S.lg[0]!="@"&&S.lg!="Todas"&&!S.leagues.some(l=>l.name==S.lg))S.lg="Todas";settle();draw()}catch(e){S.err="Todavía no hay datos (data/data.json). Ejecuta la acción «Actualizar datos» en GitHub o revisa el README. "+e.message;draw()}}
+draw();load();setInterval(load,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+</script></body></html>
